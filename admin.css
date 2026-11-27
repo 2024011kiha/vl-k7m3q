@@ -1,0 +1,100 @@
+/* 관리자 화면 (PC 기준, 휴대폰에서도 동작) */
+body.admin { background: var(--bg); }
+.admin-wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px 48px; }
+.admin-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 0 12px; }
+.admin-top h1 { font-size: 22px; font-weight: 800; margin-right: auto; }
+.month-nav { display: flex; align-items: center; gap: 6px; }
+.month-nav b { min-width: 96px; text-align: center; font-size: 17px; }
+.month-nav .btn { min-height: 38px; padding: 0 12px; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 16px; scrollbar-width: none; }
+.tabs button { border: 0; background: none; padding: 10px 14px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; cursor: pointer; }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
+.tabs .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 12px; line-height: 20px; }
+.pane { display: none; }
+.pane.on { display: block; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.toolbar .input, .toolbar select { min-height: 40px; width: auto; font-size: 15px; }
+.toolbar .btn { min-height: 40px; }
+.toolbar label { display: inline-flex; gap: 6px; align-items: center; font-size: 15px; }
+
+.tbl-wrap { overflow-x: auto; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
+table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; white-space: nowrap; vertical-align: top; }
+.tbl th { background: var(--surface-2); font-weight: 650; font-size: 13px; color: var(--muted); position: sticky; top: 0; }
+.tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl td.wrap { white-space: normal; min-width: 180px; }
+.tbl tr.click { cursor: pointer; }
+.tbl tr.click:hover td { background: #f5f8fe; }
+.tbl tr.flag td { background: var(--danger-soft); }
+.tbl tr.deleted td { color: #9aa3af; text-decoration: line-through; }
+.tbl input.input { min-height: 36px; font-size: 14px; padding: 4px 8px; }
+
+.dlg-wrap { position: fixed; inset: 0; background: rgba(15,22,32,.45); z-index: 40; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 32px 16px; }
+.dlg { background: #fff; border-radius: 16px; width: 100%; max-width: 720px; padding: 20px; }
+.dlg h2 { font-size: 19px; margin-bottom: 8px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-grid label { font-size: 13px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 3px; }
+.form-grid .input { min-height: 42px; font-size: 15px; }
+.hist { margin-top: 16px; font-size: 13px; }
+.hist li { margin-bottom: 4px; }
+@media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+.dmg-card { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.ox { min-width: 44px; min-height: 36px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font-weight: 800; cursor: pointer; }
+.ox.x { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+.login { max-width: 380px; margin: 12vh auto; }
+
+/* ── 차량일정 ── */
+.sched-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.sched-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px; }
+.sched-card img { width: 100%; min-height: 120px; border-radius: 10px; background: var(--surface-2); display: block; cursor: zoom-in; }
+.sched-card .row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+
+/* ── QR 스티커 ── */
+.qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.sticker { background: #fff; color: #000; border: 1px dashed #999; border-radius: 10px; padding: 10px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.sticker .st-title { font-size: 13px; font-weight: 700; }
+.sticker .st-qr { width: 130px; height: 130px; }
+.sticker .st-qr svg { width: 100%; height: 100%; display: block; }
+.sticker .st-no { font-size: 28px; font-weight: 800; letter-spacing: 1px; line-height: 1.1; }
+.sticker .st-hint { font-size: 12px; color: #333; }
+.page.qr-page { display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4mm; padding: 8mm; }
+.qr-page .sticker { border-radius: 3mm; padding: 2mm; }
+.qr-page .sticker .st-qr { width: 34mm; height: 34mm; }
+.qr-page .sticker .st-title { font-size: 9pt; }
+.qr-page .sticker .st-no { font-size: 20pt; }
+.qr-page .sticker .st-hint { font-size: 7.5pt; }
+
+/* ── 인쇄: 기존 종이 양식(A4 가로) ── */
+#print-area { display: none; }
+.print-preview #print-area { display: block; }
+.page {
+  width: 297mm; min-height: 210mm; padding: 7mm 10mm 4mm; margin: 0 auto 12px; background: #fff; color: #000;
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.15);
+  display: flex; flex-direction: column;
+}
+.page h1 { text-align: center; font-size: 18pt; margin: 0 0 1mm; letter-spacing: 1px; }
+.page .carno { font-size: 11pt; font-weight: 700; margin-bottom: 1.5mm; }
+.page .carno span { display: inline-block; min-width: 26mm; border-bottom: 1px solid #000; text-align: center; }
+.page table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.page th, .page td { border: 1px solid #000; font-size: 8.2pt; line-height: 1.25; padding: 0 1.2mm; height: 4.85mm; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.page th { background: #f0f0f0; font-weight: 700; height: auto; padding: 0.8mm 0.5mm; white-space: normal; letter-spacing: -0.3px; }
+.page td.l { text-align: left; }
+.page td.r { text-align: right; }
+.page td.pas { padding: 0 0.8mm; }
+.page td.pas div { font-size: 6.4pt; line-height: 1.1; white-space: normal; max-height: 4.6mm; overflow: hidden; }
+.page .bottom { display: grid; grid-template-columns: 1fr 96mm; gap: 6mm; margin-top: 2.5mm; align-items: start; }
+.page .notes { font-size: 7.5pt; margin-top: 1mm; line-height: 1.35; }
+.page .notes b { font-weight: 700; }
+.page .sign th, .page .sign td { height: 6mm; font-size: 8pt; }
+.page .sign td.stamp { height: 11mm; }
+
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body.admin { background: #fff; }
+  .admin-wrap, #toast { display: none !important; }
+  #print-area { display: block !important; }
+  .page { margin: 0; box-shadow: none; height: 209mm; min-height: 0; overflow: hidden; page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+}

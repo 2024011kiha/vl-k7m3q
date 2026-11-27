@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="차량일지">
+  <title>차량일지</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="staff">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 002-2V6a2 2 0 00-2-2z"/><path d="M18 9l-6 6M12 9l6 6"/></symbol>
+</svg>
+
+<main class="app">
+
+  <section class="screen on" id="s-loading"><div class="spinner" role="status" aria-label="불러오는 중"></div></section>
+
+  <section class="screen" id="s-error">
+    <div class="center-box">
+      <h2>연결하지 못했어요</h2>
+      <p class="muted" id="err-msg"></p>
+      <button class="btn primary" id="err-retry">다시 시도</button>
+    </div>
+  </section>
+
+  <!-- 이름 선택 -->
+  <section class="screen" id="s-name">
+    <div class="hello">
+      <div class="eyebrow">차량운행일지</div>
+      <h2>누구세요?</h2>
+      <p>본인 이름을 눌러 주세요.</p>
+    </div>
+    <div class="names" id="name-grid"></div>
+  </section>
+
+  <!-- 외부 사람 이름 쓰기 -->
+  <section class="screen" id="s-ext">
+    <div class="top"><button class="icon-btn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button><div class="grow"></div></div>
+    <div class="q"><h2>이름을 알려주세요</h2><p>보건관리국 외 직원은 이름을 직접 써 주세요.</p></div>
+    <input class="input" id="ext-name" maxlength="20" autocomplete="name" placeholder="이름" aria-label="이름">
+    <div class="dock"><div class="inner"><button class="btn primary big" id="ext-next">다음</button></div></div>
+  </section>
+
+  <!-- 차량 선택(QR 없이 들어온 경우) -->
+  <section class="screen" id="s-home">
+    <div class="top"><div class="grow"><span class="title">차량일지</span></div><button class="pill-btn" data-mine>내 기록</button><button class="pill-btn" data-rename><span data-name></span> · 바꾸기</button></div>
+    <div class="q"><h2 id="home-hello"></h2><p id="home-date"></p></div>
+    <div class="notice blue"><svg class="i"><use href="#i-qr"/></svg><div>차 안의 <b>QR을 카메라로 찍으면</b> 바로 기록할 수 있어요.</div></div>
+    <button class="btn big block" data-sched style="margin:10px 0 24px">📅 이번 달 차량일정 보기</button>
+    <div class="vlist" id="home-all"></div>
+  </section>
+
+  <!-- 차량일정(배차표 사진) -->
+  <section class="screen" id="s-sched">
+    <div class="top"><button class="icon-btn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button><div class="grow"><span class="title" id="sc-title">차량일정</span></div></div>
+    <p class="muted small" id="sc-meta" style="margin:8px 2px 12px"></p>
+    <div class="sched-list" id="sc-list"></div>
+  </section>
+
+  <!-- 운행 기록 (단계형) -->
+  <section class="screen" id="s-flow">
+    <div class="top">
+      <button class="icon-btn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button>
+      <div class="grow"><span class="plate" id="f-plate"></span><div class="who-line"><b id="f-who"></b><span id="f-last"></span></div></div>
+      <button class="pill-btn" data-sched aria-label="차량일정 보기">📅 일정</button>
+    </div>
+    <div class="progress"><i id="f-progress"></i></div>
+
+    <div class="pane" data-step="odo">
+      <div class="q"><div class="step"></div><h2>오늘 계기판에
+몇 km 찍혀 있나요?</h2></div>
+      <div class="date-line"><span id="f-date-text"></span><button type="button" id="f-date-btn">날짜 바꾸기</button></div>
+      <input class="input hidden" type="date" id="f-date" aria-label="사용일자" style="margin-top:8px">
+      <div class="rent-bar" id="f-rent-bar"></div>
+      <div class="rent-fields hidden" id="f-rent-fields">
+        <input class="input" id="f-rent-plate" maxlength="20" placeholder="렌트차 번호 (예: 12가3456)" aria-label="렌트차 번호">
+        <button type="button" class="odo odo-start" id="f-start-box"><span class="lbl" id="f-start-lbl">타기 전 주행누계</span><span class="val ph" id="f-start-val">0</span><span class="unit">km</span></button>
+        <span class="odo-lbl">내릴 때 주행누계</span>
+      </div>
+      <div class="odo active" id="f-odo"><span class="val ph" id="f-odo-val">0</span><span class="caret"></span><span class="unit">km</span></div>
+      <div class="dist" id="f-dist" aria-live="polite"></div>
+    </div>
+
+    <div class="pane" data-step="time">
+      <div class="q"><div class="step"></div><h2>몇 시에 출발해서
+도착했나요?</h2></div>
+      <div class="times">
+        <div class="time-box"><label for="f-depart">출발</label><input type="time" id="f-depart"></div>
+        <div class="time-box"><label for="f-arrive">도착</label><input type="time" id="f-arrive"></div>
+      </div>
+    </div>
+
+    <div class="pane" data-step="purpose">
+      <div class="q"><div class="step"></div><h2>어디를 다녀오셨나요?</h2><p>방문한 사업장이나 업무를 적어 주세요.<br>회사 차를 개인적으로 빌린 경우에는 <b>개인렌트</b>라고 적어 주세요.</p></div>
+      <textarea class="input big-text" id="f-purpose" maxlength="200" placeholder="예) 현대중공업, 미포조선" aria-label="운행내용"></textarea>
+      <div class="suggest" id="f-suggest"></div>
+    </div>
+
+    <div class="pane" data-step="people">
+      <div class="q"><div class="step"></div><h2>누구와 함께 탔나요?</h2><p>이름을 누르면 종일로 들어가요. 오전·오후만 탔으면 바꿔 주세요.</p></div>
+      <div id="f-people-box"></div>
+    </div>
+
+    <div class="pane" data-step="extras">
+      <div class="q"><div class="step"></div><h2>주유하거나
+차에 문제가 있었나요?</h2><p>해당하는 걸 모두 눌러 주세요. 없으면 그냥 넘어가요.</p></div>
+      <div class="cats" id="f-cats"></div>
+      <div class="cat-body hidden" data-cat="fuel">
+        <b class="cat-title">⛽ 주유</b>
+        <p class="muted small" style="margin:0">영수증 사진만 찍어 주세요. 금액과 주유량은 자동으로 들어가요.</p>
+        <div class="photos" id="f-receipt"></div>
+        <input type="file" accept="image/*" capture="environment" class="hidden" id="f-receipt-file">
+      </div>
+      <div class="cat-body hidden" data-cat="repair">
+        <b class="cat-title">🔧 수리</b>
+        <input class="input" id="f-repair-desc" maxlength="100" placeholder="내용 (예: 엔진오일 교체)" aria-label="수리 내용">
+        <label class="unit-input"><span class="lbl">금액</span><input id="f-repair-amount" inputmode="numeric" placeholder="0"><span class="u">원</span></label>
+      </div>
+      <div class="cat-body hidden" data-cat="damage">
+        <b class="cat-title">⚠️ 손상/파손</b>
+        <div id="f-dmg-history"></div>
+        <span class="sub-label">오늘 생긴 손상 신고</span>
+        <div id="f-dmg-body" class="dmg-form"></div>
+      </div>
+      <div class="cat-body hidden" data-cat="rent">
+        <b class="cat-title">🚙 개인 렌트</b>
+        <p class="muted" style="margin:0">직원이 회사 차를 개인적으로 빌려 쓴 운행이에요. 주말·공휴일이어도 따로 묻지 않아요.<br>사고·수리로 받은 렌트차는 1단계의 [렌트차 사용]을 눌러 주세요.</p>
+      </div>
+      <div class="cat-body hidden" data-cat="etc">
+        <b class="cat-title">✏️ 기타</b>
+        <input class="input" id="f-etc-desc" maxlength="100" placeholder="내용 (예: 주차비, 통행료, 메모)" aria-label="기타 내용">
+        <label class="unit-input"><span class="lbl">금액 (선택)</span><input id="f-etc-amount" inputmode="numeric" placeholder="0"><span class="u">원</span></label>
+      </div>
+    </div>
+
+    <div class="pane" data-step="safety">
+      <div class="q"><div class="step"></div><h2>안전용품을
+확인해 주세요</h2><p>이번 달 점검 기간이에요. 차 안에 있는지 확인해 주세요.</p></div>
+      <div class="safety-list" id="f-safety"></div>
+    </div>
+
+    <div class="pane" data-step="confirm">
+      <div class="q"><h2>이대로 제출할까요?</h2><p>고칠 곳이 있으면 눌러서 바로 고칠 수 있어요.</p></div>
+      <div class="receipt">
+        <div class="top-sum"><div class="k">오늘 주행</div><div class="big num" id="c-dist"></div></div>
+        <div class="rows" id="c-rows"></div>
+      </div>
+      <p class="hint-center">제출한 뒤에도 '내 기록'에서 고칠 수 있어요.</p>
+    </div>
+
+    <!-- 키패드는 단계 화면 밖에 둔다(넘김 애니메이션 중에 위치가 흔들리지 않게) -->
+    <div class="keypad" id="f-keypad"><div class="grid">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="C" class="fn">전체 지우기</button><button type="button" data-k="0">0</button><button type="button" data-k="B" class="fn" aria-label="한 글자 지우기"><svg class="i"><use href="#i-del"/></svg></button>
+      </div></div>
+    <div class="dock"><div class="inner"><button class="btn primary big" id="f-next">다음</button></div></div>
+  </section>
+
+  <!-- 완료 -->
+  <section class="screen" id="s-done">
+    <div class="done">
+      <div class="check"><svg class="i"><use href="#i-check"/></svg></div>
+      <h2 id="done-title">제출했어요</h2>
+      <p id="done-body"></p>
+      <div class="km num hidden" id="done-km"></div>
+      <div class="notice blue hidden" id="done-fuel" style="margin-top:20px;text-align:left"></div>
+      <div class="notice yellow hidden" id="done-warn" style="margin-top:12px;text-align:left"></div>
+    </div>
+    <div class="dock"><div class="inner"><button class="btn big narrow" data-mine>내 기록</button><button class="btn primary big" id="done-ok">확인</button></div></div>
+  </section>
+
+  <!-- 내 기록 -->
+  <section class="screen" id="s-mine">
+    <div class="top"><button class="icon-btn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button><div class="grow"><span class="title">내 기록</span></div><span class="muted small" data-name></span></div>
+    <div class="q" style="padding-bottom:16px"><h2>내가 탄 운행</h2><p>운전자나 동승자로 들어간 기록이에요. 눌러서 고칠 수 있어요.</p></div>
+    <div class="seg wide" id="mine-month" style="margin-bottom:16px"></div>
+    <div id="mine-list"></div>
+  </section>
+
+  <!-- 내 기록 수정 -->
+  <section class="screen" id="s-edit">
+    <div class="top"><button class="icon-btn" data-back aria-label="뒤로"><svg class="i"><use href="#i-back"/></svg></button><div class="grow"><span class="plate" id="e-plate"></span><span class="title">기록 수정</span></div></div>
+    <p class="muted small" id="e-meta" style="margin:12px 2px 0"></p>
+    <fieldset id="e-form" class="edit-form">
+      <span class="sub-label">사용일자</span>
+      <input class="input" type="date" id="e-date" aria-label="사용일자">
+      <span class="sub-label">시간</span>
+      <div class="times">
+        <div class="time-box"><label for="e-depart">출발</label><input type="time" id="e-depart"></div>
+        <div class="time-box"><label for="e-arrive">도착</label><input type="time" id="e-arrive"></div>
+      </div>
+      <span class="sub-label">계기판 (주행누계)</span>
+      <label class="unit-input filled" id="e-km-box"><span class="lbl" id="e-km-hint">마지막 기록이라 고칠 수 있어요</span><input id="e-km" inputmode="numeric"><span class="u">km</span></label>
+      <span class="sub-label">운행내용</span>
+      <textarea class="input" id="e-purpose" maxlength="200" aria-label="운행내용" style="min-height:90px"></textarea>
+      <span class="sub-label">함께 탄 사람</span>
+      <div id="e-people"></div>
+      <span class="sub-label">주유</span>
+      <div class="row2">
+        <label class="unit-input filled"><span class="lbl">금액</span><input id="e-fuel-amount" inputmode="numeric" placeholder="0"><span class="u">원</span></label>
+        <label class="unit-input filled"><span class="lbl">주유량</span><input id="e-fuel-liters" inputmode="decimal" placeholder="0.000"><span class="u">L</span></label>
+      </div>
+      <span class="sub-label">수리</span>
+      <input class="input" id="e-repair-desc" maxlength="100" placeholder="내용 (없으면 비워 두세요)" aria-label="수리 내용">
+      <label class="unit-input filled" style="margin-top:8px"><span class="lbl">수리 금액</span><input id="e-repair-amount" inputmode="numeric" placeholder="0"><span class="u">원</span></label>
+      <span class="sub-label">기타</span>
+      <input class="input" id="e-etc-desc" maxlength="100" placeholder="내용 (예: 주차비)" aria-label="기타 내용">
+      <label class="unit-input filled" style="margin-top:8px"><span class="lbl">기타 금액 (선택)</span><input id="e-etc-amount" inputmode="numeric" placeholder="0"><span class="u">원</span></label>
+      <label class="switch" style="margin-top:16px">개인 렌트 운행이에요<input type="checkbox" id="e-rent"></label>
+    </fieldset>
+    <div class="dock" id="e-dock"><div class="inner"><button class="btn primary big" id="e-save">저장하기</button></div></div>
+  </section>
+
+</main>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

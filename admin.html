@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>차량일지 관리</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+<div class="admin-wrap">
+
+  <!-- 로그인 -->
+  <section id="login" class="login hidden">
+    <div class="card">
+      <h2 style="margin-bottom:8px">차량일지 관리자</h2>
+      <p class="muted small" style="margin-top:0">setup() 실행 로그에 나온 관리자 키를 입력하세요. 이 컴퓨터에만 기억됩니다.</p>
+      <form id="login-form">
+        <input class="input" id="login-key" type="password" autocomplete="current-password" placeholder="관리자 키">
+        <button class="btn primary block" style="margin-top:12px">들어가기</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 본 화면 -->
+  <section id="main" class="hidden">
+    <div class="admin-top">
+      <h1>차량일지 <span class="muted" style="font-weight:600">관리</span></h1>
+      <div class="month-nav">
+        <button class="btn" id="m-prev" aria-label="이전 달">‹</button>
+        <b id="m-label"></b>
+        <button class="btn" id="m-next" aria-label="다음 달">›</button>
+      </div>
+      <button class="btn" id="reload">새로고침</button>
+      <button class="btn ghost" id="logout">로그아웃</button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="trips" class="on">운행기록<span class="count hidden" id="cnt-trips"></span></button>
+      <button data-tab="damages">파손<span class="count hidden" id="cnt-damages"></span></button>
+      <button data-tab="sched">차량일정</button>
+      <button data-tab="qr">QR 스티커</button>
+      <button data-tab="print">안전점검</button>
+      <button data-tab="setup">차량·직원·공휴일</button>
+      <button data-tab="log">변경 로그</button>
+    </nav>
+
+    <!-- 운행기록 -->
+    <div class="pane on" id="p-trips">
+      <div class="toolbar">
+        <select class="input" id="f-vehicle"></select>
+        <label><input type="checkbox" id="f-flag"> 확인필요만</label>
+        <label><input type="checkbox" id="f-deleted"> 삭제 포함</label>
+        <span class="muted small" id="f-summary"></span>
+        <button class="btn soft" id="excel-btn" style="margin-left:auto">📥 엑셀 내려받기</button>
+        <button class="btn primary" id="add-trip">+ 운행 추가</button>
+      </div>
+      <div class="tbl-wrap"><table class="tbl" id="trip-tbl"></table></div>
+    </div>
+
+    <!-- 파손 -->
+    <div class="pane" id="p-damages">
+      <div class="toolbar">
+        <select class="input" id="dm-filter">
+          <option value="open">미수리만</option>
+          <option value="all">전체 (삭제 제외)</option>
+          <option value="deleted">삭제한 것</option>
+        </select>
+        <select class="input" id="dm-vehicle"></select>
+      </div>
+      <div id="dmg-list"></div>
+    </div>
+
+    <!-- 차량일정(배차표 사진) -->
+    <div class="pane" id="p-sched">
+      <div class="toolbar">
+        <b><span class="m-text"></span> 차량일정</b>
+        <label class="btn primary" for="sched-file" style="cursor:pointer">📷 사진·파일 올리기</label>
+        <input type="file" id="sched-file" accept="image/*" multiple class="hidden">
+      </div>
+      <p class="muted small" style="margin-top:0">PC에서 캡처(<b>Win+Shift+S</b>)한 뒤 이 화면에서 <b>Ctrl+V</b>를 누르면 바로 올라가요. 휴대폰에서는 [사진·파일 올리기]로 찍어서 올리면 돼요.<br>
+        위쪽 ‹ › 로 달을 바꾸면 다음 달 일정을 미리 올릴 수 있어요. 직원 앱에는 이번 달 일정이 나오고, 아직 없으면 지난달 일정이 나와요.</p>
+      <div class="sched-grid" id="sched-grid"></div>
+    </div>
+
+    <!-- QR 스티커 -->
+    <div class="pane" id="p-qr">
+      <div class="toolbar">
+        <label>직원 앱 주소 <input class="input" id="qr-base" style="width:420px"></label>
+        <button class="btn primary" id="qr-print">🖨 QR 스티커 인쇄</button>
+      </div>
+      <p class="muted small" style="margin-top:0">배포한 직원 앱 주소(…/index.html)를 확인하세요. QR에는 이 주소 뒤에 <code>?v=차량번호</code>가 붙습니다. A4 가로 한 장에 18칸이 들어가니 잘라서 차 안에 붙이세요.</p>
+      <div class="qr-grid" id="qr-grid"></div>
+    </div>
+
+    <!-- 안전점검 -->
+    <div class="pane" id="p-print">
+      <div class="toolbar">
+        <b>안전용품 점검 (<span class="m-text"></span>)</b>
+        <span class="muted small">칸을 누르면 O ↔ X · 월말 7일 동안 직원이 앱에서 점검하면 자동으로 채워집니다</span>
+        <button class="btn" id="safety-save" style="margin-left:auto">점검 저장</button>
+      </div>
+      <div class="tbl-wrap"><table class="tbl" id="safety-tbl"></table></div>
+      <p class="muted small">저장한 점검 결과가 [엑셀 내려받기] 파일의 안전용품 칸에 들어갑니다. 미점검 차량은 빈칸으로 나와요.</p>
+    </div>
+
+    <!-- 차량·직원·공휴일 -->
+    <div class="pane" id="p-setup">
+      <h3 style="margin:4px 0 8px">차량</h3>
+      <div class="tbl-wrap"><table class="tbl" id="veh-tbl"></table></div>
+      <div class="toolbar" style="margin-top:8px">
+        <input class="input" id="new-veh-no" placeholder="새 차량번호(뒤 4자리)" style="width:180px">
+        <input class="input" id="new-veh-group" placeholder="담당사업장" style="width:140px">
+        <input class="input" id="new-veh-km" inputmode="numeric" placeholder="시작누계" style="width:130px">
+        <button class="btn" id="add-veh">차량 추가</button>
+      </div>
+      <h3 style="margin:24px 0 8px">렌트차 (사고·수리)</h3>
+      <p class="muted small" style="margin-top:0">직원이 앱에서 [렌트차 사용]으로 시작하고, 수리 끝난 차를 처음 탄 사람이 [수리 끝난 차 받았어요]로 끝냅니다. 잘못 시작한 렌트는 여기서 취소하세요.</p>
+      <div class="tbl-wrap"><table class="tbl" id="rent-tbl"></table></div>
+      <h3 style="margin:24px 0 8px">직원</h3>
+      <div class="chips" id="staff-chips"></div>
+      <div class="toolbar" style="margin-top:8px">
+        <input class="input" id="new-staff" placeholder="이름" style="width:160px">
+        <button class="btn" id="add-staff">직원 추가</button>
+        <span class="muted small">이름을 누르면 사용/중지가 바뀝니다(기록은 남음).</span>
+      </div>
+      <h3 style="margin:24px 0 8px">공휴일</h3>
+      <p class="muted small" style="margin-top:0">한 줄에 하나씩 "2026-12-25 성탄절". 주말은 자동으로 처리되니 평일 공휴일만 넣으세요.</p>
+      <textarea class="input" id="hol-text" style="min-height:200px;max-width:420px;font-family:monospace;font-size:14px"></textarea>
+      <div><button class="btn" id="hol-save" style="margin-top:8px">공휴일 저장</button></div>
+    </div>
+
+    <!-- 로그 -->
+    <div class="pane" id="p-log">
+      <div class="tbl-wrap"><table class="tbl" id="log-tbl"></table></div>
+    </div>
+  </section>
+</div>
+
+<div id="print-area"></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="excel.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
