@@ -309,10 +309,20 @@ async function uploadSched(files) {
   const imgs = files.filter(f => /^image\//.test(f.type));
   if (!imgs.length) { toast('사진 파일을 골라 주세요.', 'error'); return; }
   toast('올리는 중… (' + imgs.length + '장)');
+  const grid = $('#sched-grid');
+  if (!grid.querySelector('.sched-card')) grid.innerHTML = '';
   try {
     for (const f of imgs) {
       // 일정표 글씨가 보이도록 크게(긴 변 2400px) 줄인다
-      await adminApi('adminAddSchedule', { month: A.month, photo: await shrinkImage(f, 2400, 0.85) });
+      const photo = await shrinkImage(f, 2400, 0.85);
+      // 서버에 올라가기 전에 바로 미리보기
+      const card = document.createElement('div');
+      card.className = 'sched-card pending';
+      card.innerHTML = '<img alt="올리는 중인 차량일정"><div class="row"><span class="muted small">올리는 중…</span></div>';
+      card.querySelector('img').src = photo;
+      grid.prepend(card);
+      await adminApi('adminAddSchedule', { month: A.month, photo });
+      card.querySelector('.small').textContent = '올렸어요';
     }
     toast(monthText(A.month) + ' 일정 ' + imgs.length + '장을 올렸습니다.');
     load();
