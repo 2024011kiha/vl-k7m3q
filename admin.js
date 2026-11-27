@@ -528,7 +528,7 @@ $('#veh-tbl').addEventListener('click', async e => {
 $('#add-veh').onclick = async () => {
   const no = $('#new-veh-no').value.trim();
   const startKm = $('#new-veh-km').value.replace(/[^\d]/g, '');
-  if (!no || !startKm) { toast('차량번호와 시작누계를 입력하세요.', 'error'); return; }
+  if (!no) { toast('차량번호를 입력하세요.', 'error'); return; }
   try {
     await adminApi('adminSaveVehicle', { no, group: $('#new-veh-group').value.trim(), startKm, startDate: ymd(new Date()), active: true });
     toast('차량을 추가했습니다.');

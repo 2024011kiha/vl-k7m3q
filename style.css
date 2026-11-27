@@ -231,6 +231,7 @@ body.staff { background: var(--surface); }
 .rent-bar .rent-on { background: var(--primary-soft); color: #1957c2; border-radius: 14px; padding: 12px 14px; font-size: 14px; font-weight: 650; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rent-bar .rent-on button { border: 0; background: #fff; color: var(--primary); border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 13px; flex: none; }
 .rent-bar .rent-on.ret { background: var(--ok-soft); color: var(--ok); }
+.rent-bar .rent-on.first { background: var(--warn-soft); color: #8a5a00; margin-bottom: 8px; }
 .rent-fields { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .rent-fields .odo { border: 0; background: none; width: 100%; padding: 6px 0 6px; min-height: 54px; border-bottom: 2px solid var(--line); }
 .rent-fields .odo .val { font-size: 30px; }

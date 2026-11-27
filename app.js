@@ -194,6 +194,7 @@ async function openFlow(no) {
     ? '전날주행: ' + lv.lastDrivers.join(', ') + (lv.lastDriveDate !== addDays(S.boot.today, -1) ? ' (' + Number(lv.lastDriveDate.slice(5, 7)) + '/' + Number(lv.lastDriveDate.slice(8)) + ')' : '')
     : '전날주행: 기록 없음';
   S.F = blankTrip();
+  if (S.vehicle.needStartKm) S.F.kp = 'start';
   S.photos = [];
   S.receipt = null;
   S.returnToConfirm = false;
@@ -254,11 +255,11 @@ function checkStep(n) {
   const F = S.F;
   if (n === 'odo') {
     if (F.rentMode === 'start' && F.rentPlate.trim().length < 4) return '렌트차 번호를 써 주세요.';
-    if (F.rentMode && F.startKm === '') return '타기 전 주행누계를 입력하세요.';
-    if (F.endKm === '') return F.rentMode ? '내릴 때 주행누계를 입력하세요.' : '계기판 숫자를 입력하세요.';
+    if (twoKm() && F.startKm === '') return '타기 전 주행누계를 입력하세요.';
+    if (F.endKm === '') return twoKm() ? '내릴 때 주행누계를 입력하세요.' : '계기판 숫자를 입력하세요.';
     if (F.date > S.boot.today || F.date < addDays(S.boot.today, -S.boot.staffEditDays)) return '사용일자는 최근 ' + S.boot.staffEditDays + '일 안에서만 고를 수 있어요.';
-    if (F.rentMode && dist() < 0) return '내릴 때 숫자가 타기 전보다 작아요.';
-    if (!F.rentMode && dist() < 0 && F.date >= (S.vehicle.lastDate || '')) return '직전 기록보다 작아요. 계기판을 다시 확인하세요.';
+    if (twoKm() && dist() < 0) return '내릴 때 숫자가 타기 전보다 작아요.';
+    if (!twoKm() && dist() < 0 && F.date >= (S.vehicle.lastDate || '')) return '직전 기록보다 작아요. 계기판을 다시 확인하세요.';
   }
   if (n === 'time') {
     if (!F.depart || !F.arrive) return '출발·도착 시간을 입력하세요.';
@@ -280,8 +281,10 @@ function checkStep(n) {
 }
 
 /* ───── 1단계: 누계(키패드) ───── */
-/** 오늘 주행: 렌트를 시작하거나 수리 끝난 차를 받은 첫 운행은 그 사람이 쓴 '타기 전 누계'부터 */
-function dist() { return Number(S.F.endKm || 0) - (S.F.rentMode ? Number(S.F.startKm || 0) : S.vehicle.prevKm); }
+/** 타기 전·내릴 때 누계를 둘 다 쓰는 경우: 렌트 시작, 수리 끝난 차를 받음, 그 차의 첫 기록(시작누계가 빈 차) */
+function twoKm() { return !!S.F.rentMode || !!S.vehicle.needStartKm; }
+/** 오늘 주행: 위 경우에는 그 사람이 쓴 '타기 전 누계'부터 */
+function dist() { return Number(S.F.endKm || 0) - (twoKm() ? Number(S.F.startKm || 0) : S.vehicle.prevKm); }
 
 function drawRent() {
   const F = S.F;
@@ -294,18 +297,19 @@ function drawRent() {
   } else if (r) {
     bar.innerHTML = '<div class="rent-on">🚙 렌트차 ' + esc(r.plate) + ' 사용 중 (' + esc(md(r.startDate)) + '부터)<button type="button" data-rent="return">수리 끝난 차 받았어요</button></div>';
   } else {
-    bar.innerHTML = '<button type="button" class="rent-btn" data-rent="start">🚙 사고·수리로 렌트차를 타나요? <b>렌트차 사용</b></button>';
+    bar.innerHTML = (S.vehicle.needStartKm ? '<div class="rent-on first">📍 이 차의 첫 기록이에요. 타기 전 계기판 숫자도 써 주세요.</div>' : '') +
+      '<button type="button" class="rent-btn" data-rent="start">🚙 사고·수리로 렌트차를 타나요? <b>렌트차 사용</b></button>';
   }
-  $('#f-rent-fields').classList.toggle('hidden', !F.rentMode);
+  $('#f-rent-fields').classList.toggle('hidden', !twoKm());
   $('#f-rent-plate').classList.toggle('hidden', F.rentMode !== 'start');
   $('#f-rent-plate').value = F.rentPlate;
-  $('#f-start-lbl').textContent = F.rentMode === 'return' ? S.vehicle.no + ' 타기 전 주행누계' : '렌트차 타기 전 주행누계';
+  $('#f-start-lbl').textContent = F.rentMode === 'return' ? S.vehicle.no + ' 타기 전 주행누계' : F.rentMode ? '렌트차 타기 전 주행누계' : '타기 전 주행누계';
   const sv = $('#f-start-val');
   sv.textContent = F.startKm === '' ? '0' : Number(F.startKm).toLocaleString('ko-KR');
   sv.classList.toggle('ph', F.startKm === '');
-  $('#f-start-box').classList.toggle('active', !!F.rentMode && F.kp === 'start');
-  $('#f-odo').classList.toggle('active', !F.rentMode || F.kp === 'end');
-  $('.pane[data-step="odo"]').classList.toggle('renting', !!F.rentMode);
+  $('#f-start-box').classList.toggle('active', twoKm() && F.kp === 'start');
+  $('#f-odo').classList.toggle('active', !twoKm() || F.kp === 'end');
+  $('.pane[data-step="odo"]').classList.toggle('renting', twoKm());
 }
 $('#f-rent-bar').addEventListener('click', async e => {
   const b = e.target.closest('[data-rent]');
@@ -318,7 +322,7 @@ $('#f-rent-bar').addEventListener('click', async e => {
     if (!ok) return;
   }
   vib();
-  Object.assign(S.F, { rentMode: mode, startKm: '', kp: mode ? 'start' : 'end' });
+  Object.assign(S.F, { rentMode: mode, startKm: '', kp: mode || S.vehicle.needStartKm ? 'start' : 'end' });
   if (!mode) S.F.rentPlate = '';
   drawOdo();
   saveDraft();
@@ -326,7 +330,7 @@ $('#f-rent-bar').addEventListener('click', async e => {
 });
 $('#f-rent-plate').addEventListener('input', e => { S.F.rentPlate = e.target.value; saveDraft(); });
 $('#f-start-box').onclick = () => { S.F.kp = 'start'; drawRent(); };
-$('#f-odo').onclick = () => { if (S.F.rentMode) { S.F.kp = 'end'; drawRent(); } };
+$('#f-odo').onclick = () => { if (twoKm()) { S.F.kp = 'end'; drawRent(); } };
 
 function drawOdo() {
   const F = S.F;
@@ -349,7 +353,7 @@ function drawOdo() {
 
 function pressKey(k) {
   const F = S.F;
-  const f = F.rentMode && F.kp === 'start' ? 'startKm' : 'endKm';
+  const f = twoKm() && F.kp === 'start' ? 'startKm' : 'endKm';
   if (k === 'C') F[f] = '';
   else if (k === 'B') F[f] = String(F[f]).slice(0, -1);
   else if (String(F[f]).length < 7) F[f] = (String(F[f]) + k).replace(/^0+/, '');
@@ -689,7 +693,7 @@ function drawConfirm() {
   const rows = [
     ['운전자', esc(S.me.name), ''],
     ['사용일자', esc(md(F.date)) + ' (' + weekday(F.date) + ')', 'odo'],
-    ['계기판', (F.rentMode ? km(F.startKm) + ' → ' : '') + km(F.endKm) + ' km', 'odo'],
+    ['계기판', (twoKm() ? km(F.startKm) + ' → ' : '') + km(F.endKm) + ' km', 'odo'],
     ['시간', esc(F.depart) + ' – ' + esc(F.arrive), 'time'],
     ['운행내용', esc(F.purpose), 'purpose'],
     ['함께 탄 사람', esc(F.people.map(personText).join(', ') || '없음'), 'people'],
@@ -737,6 +741,7 @@ async function submitTrip() {
   };
   if (F.rentMode === 'start') t.rentStart = { plate: F.rentPlate.trim(), startKm: Number(F.startKm) };
   if (F.rentMode === 'return') t.rentReturn = { returnKm: Number(F.startKm) };
+  if (!F.rentMode && S.vehicle.needStartKm) t.firstStartKm = Number(F.startKm);
   const renting = F.rentMode === 'start' || (!F.rentMode && S.vehicle.rental);
   if (c.rent) t.rent = true;
   else if (!renting && isOffDay(t.date, S.boot.holidays)) {
@@ -760,6 +765,7 @@ async function submitTrip() {
         // 서버가 다시 계산해 보니 확인이 필요한 경우
         if (e.message === 'OFF_DAY') { const rent = await askRent(t.date); if (rent === null) return; t.rent = rent; continue; }
         if (e.message === 'LONG_TRIP') { if (!(await askLong(dist()))) return; t.confirmLong = true; continue; }
+        if (e.message === 'START_KM') throw new Error('이 차의 첫 기록이라 타기 전 주행누계가 필요해요. 차량을 다시 골라 처음부터 써 주세요.');
         throw e;
       }
     }
