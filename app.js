@@ -196,7 +196,6 @@ async function openFlow(no) {
   S.F = blankTrip();
   if (S.vehicle.needStartKm) S.F.kp = 'start';
   S.photos = [];
-  S.receipt = null;
   S.returnToConfirm = false;
   $('#f-dmg-body').dataset.built = '';
   let startStep = 'odo';
@@ -270,7 +269,9 @@ function checkStep(n) {
   if (n === 'safety' && SAFETY_ITEMS.some(([k]) => !F.safety[k])) return '모든 항목에 있음/없음을 눌러 주세요.';
   if (n === 'extras') {
     const c = F.cats;
-    if (c.fuel && !S.receipt) return '주유 영수증 사진을 찍어 주세요.';
+    if (c.fuel && !F.fuel.amount) return '주유 금액을 입력하세요.';
+    if (c.fuel && !F.fuel.liters) return '주유량(L)을 입력하세요.';
+    if (c.fuel && !/^\d{1,3}(\.\d{1,3})?$/.test(F.fuel.liters)) return '주유량은 숫자로 입력하세요. (예: 35.12)';
     if (c.repair && !F.repair.desc.trim()) return '수리 내용을 입력하세요.';
     if (c.repair && !F.repair.amount) return '수리 금액을 입력하세요.';
     if (c.damage && !F.dmg.type) return '손상 종류를 골라 주세요.';
@@ -573,7 +574,8 @@ function drawExtras() {
     box.appendChild(b);
   });
   $$('.cat-body').forEach(el => el.classList.toggle('hidden', !F.cats[el.dataset.cat]));
-  drawReceipt();
+  $('#f-fuel-amount').value = won(F.fuel.amount);
+  $('#f-fuel-liters').value = F.fuel.liters;
   $('#f-repair-desc').value = F.repair.desc;
   $('#f-repair-amount').value = won(F.repair.amount);
   $('#f-etc-desc').value = F.etc.desc;
@@ -595,35 +597,15 @@ function moneyInput(sel, set) {
     saveDraft();
   });
 }
+moneyInput('#f-fuel-amount', n => { S.F.fuel.amount = n; });
 moneyInput('#f-repair-amount', n => { S.F.repair.amount = n; });
 moneyInput('#f-etc-amount', n => { S.F.etc.amount = n; });
 
-/** 주유 영수증 사진 한 장(금액·주유량은 서버에서 사진을 읽어 채운다) */
-function drawReceipt() {
-  const box = $('#f-receipt');
-  box.innerHTML = '';
-  if (S.receipt) {
-    const slot = document.createElement('div');
-    slot.className = 'slot';
-    slot.innerHTML = '<img alt="주유 영수증"><button type="button" aria-label="사진 빼기">✕</button>';
-    $('img', slot).src = S.receipt;
-    $('button', slot).onclick = () => { S.receipt = null; drawReceipt(); };
-    box.appendChild(slot);
-  } else {
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.innerHTML = '<svg class="i"><use href="#i-camera"/></svg>영수증 찍기';
-    add.style.cssText = 'width:120px;height:84px;border-radius:14px;border:1.5px dashed #c9d0d8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:13px;font-weight:650;background:#fff';
-    add.onclick = () => $('#f-receipt-file').click();
-    box.appendChild(add);
-  }
-}
-$('#f-receipt-file').addEventListener('change', async e => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-  // 영수증 글자를 읽어야 해서 파손 사진보다 크게 보낸다
-  try { S.receipt = await shrinkImage(file, 1800, 0.85); drawReceipt(); } catch (err) { toast(err.message, 'error'); }
+// 주유량(L): 숫자와 소수점 셋째 자리까지
+$('#f-fuel-liters').addEventListener('input', e => {
+  e.target.value = cleanLiters(e.target.value);
+  S.F.fuel.liters = e.target.value;
+  saveDraft();
 });
 $('#f-repair-desc').addEventListener('input', e => { S.F.repair.desc = e.target.value; saveDraft(); });
 $('#f-etc-desc').addEventListener('input', e => { S.F.etc.desc = e.target.value; saveDraft(); });
@@ -701,7 +683,7 @@ function drawConfirm() {
   if (F.rentMode === 'start') rows.splice(1, 0, ['렌트차', esc(F.rentPlate.trim()) + ' (사고·수리)', 'odo']);
   else if (F.rentMode === 'return') rows.splice(1, 0, ['차량', '수리 끝난 ' + esc(S.vehicle.no) + ' 받음', 'odo']);
   else if (S.vehicle.rental) rows.splice(1, 0, ['렌트차', esc(S.vehicle.rental.plate), 'odo']);
-  if (c.fuel) rows.push(['주유', '영수증 사진 (금액·주유량 자동)', 'extras']);
+  if (c.fuel) rows.push(['주유', won(F.fuel.amount) + '원 · ' + esc(F.fuel.liters) + 'L', 'extras']);
   if (c.repair) rows.push(['수리', esc(F.repair.desc) + ' · ' + won(F.repair.amount) + '원', 'extras']);
   if (c.damage) rows.push(['손상/파손', esc(F.dmg.type + ' · ' + F.dmg.part) + (S.photos.length ? ' · 사진 ' + S.photos.length + '장' : ''), 'extras']);
   if (c.rent) rows.push(['개인 렌트', '회사 차를 개인적으로 빌림', 'extras']);
@@ -733,7 +715,7 @@ async function submitTrip() {
     vehicle: S.vehicle.no, date: F.date, endKm: Number(F.endKm), depart: F.depart, arrive: F.arrive, purpose: F.purpose.trim(),
     directors: F.people.filter(p => p.kind === 'director').map(p => ({ name: p.name, time: p.time })),
     passengers: F.people.filter(p => p.kind !== 'director').map(p => ({ name: p.name, time: p.time, external: p.kind === 'external' })),
-    receipt: c.fuel ? S.receipt : null,
+    fuelAmount: c.fuel ? F.fuel.amount : '', fuelLiters: c.fuel ? F.fuel.liters : '',
     repairDesc: c.repair ? F.repair.desc.trim() : '', repairAmount: c.repair ? F.repair.amount : '',
     etcDesc: c.etc ? F.etc.desc.trim() : '', etcAmount: c.etc ? F.etc.amount : '',
     damage: c.damage ? { type: F.dmg.type, part: F.dmg.part, desc: F.dmg.desc.trim(), photos: S.photos } : null,

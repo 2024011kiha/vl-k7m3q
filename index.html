@@ -120,9 +120,9 @@
       <div class="cats" id="f-cats"></div>
       <div class="cat-body hidden" data-cat="fuel">
         <b class="cat-title">⛽ 주유</b>
-        <p class="muted small" style="margin:0">영수증 사진만 찍어 주세요. 금액과 주유량은 자동으로 들어가요.</p>
-        <div class="photos" id="f-receipt"></div>
-        <input type="file" accept="image/*" capture="environment" class="hidden" id="f-receipt-file">
+        <p class="muted small" style="margin:0">영수증을 보고 금액과 주유량을 적어 주세요.</p>
+        <label class="unit-input"><span class="lbl">금액</span><input id="f-fuel-amount" inputmode="numeric" placeholder="0"><span class="u">원</span></label>
+        <label class="unit-input"><span class="lbl">주유량</span><input id="f-fuel-liters" inputmode="decimal" placeholder="0.000"><span class="u">L</span></label>
       </div>
       <div class="cat-body hidden" data-cat="repair">
         <b class="cat-title">🔧 수리</b>
